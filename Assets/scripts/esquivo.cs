@@ -1,16 +1,18 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 
 public class esquivo : MonoBehaviour
 {
-    [Header("Configuración de Movimiento")]
-    public float distanciaMovimiento = 3.0f; // Cuánto se desplaza desde el centro
+    [Header("Configuración")]
+    public float distanciaMovimiento = 3.0f;
     
     private Vector3 posicionInicial;
-    private bool estaVivo = true;
+    public bool estaVivo = true; // La hacemos pública para que el enemigo la vea
+    private int carrilActual = 0; // 0 es el centro
 
     void Start()
     {
-        // Guardamos la posición donde arranca el jugador como el "centro"
         posicionInicial = transform.position;
     }
 
@@ -18,50 +20,38 @@ public class esquivo : MonoBehaviour
     {
         if (!estaVivo) return;
 
-        // Movimiento a la Izquierda
+        // Movimiento por carriles (-1, 0, 1)
         if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
         {
-            MoverA(posicionInicial.x - distanciaMovimiento);
+            if (carrilActual > -1) carrilActual--; 
+            ActualizarPosicion();
         }
-
-        // Movimiento a la Derecha
-        if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
+        else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
         {
-            MoverA(posicionInicial.x + distanciaMovimiento);
-        }
-
-        // Opcional: Volver al centro con otra tecla (ej. Espacio)
-        if (Input.GetKeyDown(KeyCode.Space))
-        {
-            MoverA(posicionInicial.x);
+            if (carrilActual < 1) carrilActual++;
+            ActualizarPosicion();
         }
     }
 
-    void MoverA(float nuevaX)
+    void ActualizarPosicion()
     {
+        float nuevaX = posicionInicial.x + (carrilActual * distanciaMovimiento);
         transform.position = new Vector3(nuevaX, transform.position.y, transform.position.z);
     }
 
-    // Detectar si algo choca al jugador
     private void OnCollisionEnter(Collision collision)
     {
-        // Puedes filtrar por un Tag si quieres que solo ciertos objetos lo maten
-        Morir();
-    }
-
-    // Si usas triggers (objetos sin físicas sólidas)
-    private void OnTriggerEnter(Collider other)
-    {
-        Morir();
+        if (collision.gameObject.CompareTag("Enemigo"))
+        {
+            Morir();
+        }
     }
 
     void Morir()
     {
         estaVivo = false;
-        Debug.Log("¡El jugador ha muerto!");
-        
-        // Aquí podrías desactivar el objeto, cambiar color o reiniciar nivel
-        gameObject.GetComponent<Renderer>().material.color = Color.red;
-        // Destroy(gameObject); // Opcional: eliminar al jugador
+        Debug.Log("¡Game Over!");
+        if(GetComponent<Renderer>()) 
+            GetComponent<Renderer>().material.color = Color.red;
     }
 }
